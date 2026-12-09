@@ -45,13 +45,14 @@ jobs:
         run: |
           set -euo pipefail
           sha="${GITHUB_SHA}"
+          tag="release-${sha}"
           asset="portfolio-${sha}.tar.gz"
-          if gh release view "$sha" >/dev/null 2>&1; then
-            gh release upload "$sha" "$asset" "$asset.sha256" --clobber
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "$asset" "$asset.sha256" --clobber
           else
             args=(--title "Portfolio ${sha:0:12}" --notes "Built from ${sha} on ${GITHUB_REF}.")
             if [ "${GITHUB_REF}" != "refs/heads/main" ]; then
               args+=(--prerelease)
             fi
-            gh release create "$sha" "$asset" "$asset.sha256" "${args[@]}"
+            gh release create "$tag" "$asset" "$asset.sha256" "${args[@]}"
           fi

@@ -31,6 +31,9 @@ jobs:
           sha="${GITHUB_SHA}"
           tar -czf "portfolio-${sha}.tar.gz" dist node_modules package.json
           sha256sum "portfolio-${sha}.tar.gz" > "portfolio-${sha}.tar.gz.sha256"
+          # Stable pointer the host reads from releases/latest/download without
+          # needing the JSON API (or jq) to learn which SHA is current.
+          printf '%s\n' "$sha" > portfolio.sha
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
@@ -38,6 +41,7 @@ jobs:
           path: |
             portfolio-${{ github.sha }}.tar.gz
             portfolio-${{ github.sha }}.tar.gz.sha256
+            portfolio.sha
           retention-days: 14
       - name: Publish GitHub release
         env:
@@ -48,11 +52,11 @@ jobs:
           tag="release-${sha}"
           asset="portfolio-${sha}.tar.gz"
           if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" "$asset" "$asset.sha256" --clobber
+            gh release upload "$tag" "$asset" "$asset.sha256" portfolio.sha --clobber
           else
             args=(--title "Portfolio ${sha:0:12}" --notes "Built from ${sha} on ${GITHUB_REF}.")
             if [ "${GITHUB_REF}" != "refs/heads/main" ]; then
               args+=(--prerelease)
             fi
-            gh release create "$tag" "$asset" "$asset.sha256" "${args[@]}"
+            gh release create "$tag" "$asset" "$asset.sha256" portfolio.sha "${args[@]}"
           fi

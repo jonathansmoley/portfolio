@@ -9,19 +9,17 @@
     "dev": "astro dev",
     "check": "astro check",
     "build": "astro check && astro build",
-    "preview": "astro preview",
-    "generate-types": "wrangler types"
+    "preview": "astro preview"
   },
   "dependencies": {
-    "@astrojs/cloudflare": "^14.4.2",
+    "@astrojs/node": "^11.1.15",
     "@astrojs/svelte": "^9.1.2",
     "@tailwindcss/typography": "^0.5.4",
     "@tailwindcss/vite": "^4.3.3",
     "astro": "^7.4.12",
     "svelte": "^5.57.2",
     "tailwindcss": "^4.3.3",
-    "typescript": "^6.0.3",
-    "wrangler": "^4.160.0"
+    "typescript": "^6.0.3"
   },
   "allowScripts": {
     "esbuild": true

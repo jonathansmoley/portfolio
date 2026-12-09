@@ -2,7 +2,7 @@ name: Release artifact
 
 on:
   push:
-    branches: [main]
+    branches: [main, release-artifact]
   workflow_dispatch:
 
 permissions:

@@ -41,7 +41,7 @@ export const site = {
 		links: [
 			{
 				label: 'GitHub',
-				href: 'https://github.com/JT2M0L3Y',
+				href: 'https://github.com/jonathansmoley',
 				icon: 'github',
 			},
 			{

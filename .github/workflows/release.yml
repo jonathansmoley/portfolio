@@ -2,7 +2,8 @@ name: Release artifact
 
 on:
   push:
-    branches: [main]
+    tags:
+      - "v*.*.*"
   workflow_dispatch:
 
 permissions:
@@ -21,6 +22,17 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - name: Verify tag matches package.json version
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          pkg_version="$(node -p "require(./package.json).version")"
+          expected="v${pkg_version}"
+          if [ "$tag" != "$expected" ]; then
+            echo "Tag ${tag} does not match package.json version ${pkg_version} (expected ${expected})." >&2
+            exit 1
+          fi
+          printf version=%sn "$pkg_version" >> "$GITHUB_ENV"
       - run: npm ci
       - run: npm run build
       - name: Prune development dependencies
@@ -28,35 +40,28 @@ jobs:
       - name: Package the release
         run: |
           set -euo pipefail
-          sha="${GITHUB_SHA}"
-          tar -czf "portfolio-${sha}.tar.gz" dist node_modules package.json
-          sha256sum "portfolio-${sha}.tar.gz" > "portfolio-${sha}.tar.gz.sha256"
-          # Stable pointer the host reads from releases/latest/download without
-          # needing the JSON API (or jq) to learn which SHA is current.
-          printf '%s\n' "$sha" > portfolio.sha
+          version="${version}"
+          tar -czf "portfolio-v${version}.tar.gz" dist node_modules package.json
+          sha256sum "portfolio-v${version}.tar.gz" > "portfolio-v${version}.tar.gz.sha256"
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: portfolio-${{ github.sha }}
+          name: portfolio-v${{ env.version }}
           path: |
-            portfolio-${{ github.sha }}.tar.gz
-            portfolio-${{ github.sha }}.tar.gz.sha256
-            portfolio.sha
+            portfolio-v${{ env.version }}.tar.gz
+            portfolio-v${{ env.version }}.tar.gz.sha256
           retention-days: 14
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          sha="${GITHUB_SHA}"
-          tag="release-${sha}"
-          asset="portfolio-${sha}.tar.gz"
+          version="${version}"
+          tag="v${version}"
+          asset="portfolio-v${version}.tar.gz"
+          notes="Portfolio v${version} (commit ${GITHUB_SHA})."
           if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" "$asset" "$asset.sha256" portfolio.sha --clobber
+            gh release upload "$tag" "$asset" "$asset.sha256" --clobber
           else
-            args=(--title "Portfolio ${sha:0:12}" --notes "Built from ${sha} on ${GITHUB_REF}.")
-            if [ "${GITHUB_REF}" != "refs/heads/main" ]; then
-              args+=(--prerelease)
-            fi
-            gh release create "$tag" "$asset" "$asset.sha256" portfolio.sha "${args[@]}"
+            gh release create "$tag" "$asset" "$asset.sha256" --title "$tag" --notes "$notes"
           fi

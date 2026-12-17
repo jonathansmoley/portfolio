@@ -3,7 +3,7 @@
 A minimal portfolio built with Astro, Svelte, and Tailwind CSS, based on the
 structure and visual direction of
 [Astro Nano](https://github.com/markhorn-dev/astro-nano). The site is rendered
-with Astro on Cloudflare Workers.
+with Astro's Node adapter as a standalone server.
 
 ## Local development
 
@@ -22,7 +22,6 @@ Available commands:
 | `npm run check` | Check Astro, Svelte, and TypeScript diagnostics |
 | `npm run build` | Check diagnostics, then build the production site to `dist/` |
 | `npm run preview` | Preview the production build locally |
-| `npm run generate-types` | Generate Cloudflare Worker types |
 
 Routes live in `src/pages/`, shared page UI is built from Svelte components in
 `src/components/`, and site copy, skills, and contact links are in
@@ -48,12 +47,16 @@ configured in `src/data/site.ts`.
 
 ## Deployment
 
-On pushes to `main`, GitHub Actions installs dependencies, builds the site, and
-deploys the resulting Astro Worker and client assets with Wrangler. The Worker
-serves the Astro routes; project and work Markdown collections are bundled at
+`npm run build` produces a standalone Node server in `dist/`. Run it with:
+
+```sh
+HOST=127.0.0.1 PORT=4321 node ./dist/server/entry.mjs
+```
+
+The host serves the site from behind a reverse proxy, so the process only needs
+to listen on loopback. Project and work Markdown collections are bundled at
 build time, so content changes go live with the next deployment (they are not
 read from the repository at request time).
 
-Configure the `CLOUDFLARE_API_TOKEN` and `ACCOUNT_ID` repository secrets before
-enabling deployment. The Cloudflare API token needs permission to deploy
-Workers.
+Deployment is artifact-based: CI publishes a versioned release and the host
+pulls it. The release and rollback mechanics live with the host provisioning.

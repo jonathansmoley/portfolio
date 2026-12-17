@@ -26,13 +26,13 @@ jobs:
         run: |
           set -euo pipefail
           tag="${GITHUB_REF_NAME}"
-          pkg_version="$(node -p "require(./package.json).version")"
+          pkg_version="$(node -p "require('./package.json').version")"
           expected="v${pkg_version}"
           if [ "$tag" != "$expected" ]; then
             echo "Tag ${tag} does not match package.json version ${pkg_version} (expected ${expected})." >&2
             exit 1
           fi
-          printf version=%sn "$pkg_version" >> "$GITHUB_ENV"
+          printf "version=%s\n" "$pkg_version" >> "$GITHUB_ENV"
       - run: npm ci
       - run: npm run build
       - name: Prune development dependencies
